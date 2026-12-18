@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#6C3CE9" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="e-mago-me" />
+    <meta
+      name="description"
+      content="e-mago-me — מראה היתולית וכיפית לגילאי 10-90! נערו את הטלפון וגלו לאיזו חיה, דמות דיסני, גיל, מין או שפה אתם הופכים."
+    />
+    <title>e-mago-me 🪞 המראה הקסומה</title>
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" href="./icons/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800;900&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <div id="confetti-layer" aria-hidden="true"></div>
+
+    <header class="topbar">
+      <button id="home-brand-btn" class="brand" type="button" aria-label="חזרה למסך הראשי">
+        <span class="brand-emoji" aria-hidden="true">🪞</span>
+        <span class="brand-text">
+          <strong>e-mago-me</strong>
+          <small>המראה ההיתולית</small>
+        </span>
+      </button>
+
+      <div class="topbar-actions">
+        <button id="motion-perm-btn" class="pill-btn pill-warn hidden" type="button">
+          📳 הפעל ניעור
+        </button>
+        <button id="api-key-btn" class="pill-btn" type="button">
+          <span id="key-dot" class="status-dot"></span>
+          🔑 מפתח API
+        </button>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- HOME / ROULETTE VIEW -->
+      <section id="home-view" class="view">
+        <div class="hero-card">
+          <div class="shake-badge" id="shake-hint">
+            <span class="shake-phone" aria-hidden="true">📱</span>
+            <span>נערו את הטלפון להפתעה אקראית!</span>
+          </div>
+          <h1>מוכנים לראות את עצמכם אחרת?</h1>
+          <p class="hero-sub">
+            לגילאי 10 עד 90 — נערו את המכשיר או לחצו על הכפתור ונגריל לכם אתגר מצחיק!
+          </p>
+          <button id="roll-btn" class="mega-btn" type="button">
+            🎲 נער / הגרל לי אתגר!
+          </button>
+        </div>
+
+        <h2 class="section-title">או בחרו בעצמכם מהרשימה:</h2>
+        <div id="modes-grid" class="modes-grid" role="list"></div>
+      </section>
+
+      <!-- ACTIVE STAGE VIEW -->
+      <section id="stage-view" class="view hidden" aria-live="polite">
+        <div class="stage-nav">
+          <button id="back-btn" class="pill-btn" type="button">➡️ חזרה</button>
+          <button id="reroll-mode-btn" class="pill-btn pill-accent" type="button">
+            🎲 הגרל אתגר אחר
+          </button>
+        </div>
+
+        <div id="stage-banner" class="stage-banner">
+          <span id="stage-emoji" class="stage-emoji" aria-hidden="true">🦁</span>
+          <div>
+            <h2 id="stage-title"></h2>
+            <p id="stage-subtitle"></p>
+          </div>
+        </div>
+
+        <!-- PHOTO PANEL -->
+        <div id="photo-panel" class="panel hidden">
+          <div class="capture-actions">
+            <label class="big-btn btn-primary" for="camera-input">
+              📷 צלם מהמצלמה
+              <input id="camera-input" type="file" accept="image/*" capture="user" hidden />
+            </label>
+            <label class="big-btn btn-secondary" for="gallery-input">
+              🖼️ בחר תמונה
+              <input id="gallery-input" type="file" accept="image/*" hidden />
+            </label>
+          </div>
+
+          <div id="photo-loading" class="loading-box hidden">
+            <div class="magic-spinner" aria-hidden="true">🪄</div>
+            <p id="photo-loading-text" class="loading-text">הקסם קורה... רגע אחד!</p>
+          </div>
+
+          <div id="photo-error" class="error-box hidden" role="alert"></div>
+
+          <div id="photo-result" class="result-area hidden">
+            <div class="compare-grid">
+              <figure class="compare-card">
+                <span class="img-tag tag-orig">מקור</span>
+                <img id="orig-img" alt="התמונה המקורית שלך" />
+              </figure>
+              <figure class="compare-card">
+                <span class="img-tag tag-res">תוצאה ✨</span>
+                <img id="res-img" alt="התוצאה המצחיקה" />
+              </figure>
+            </div>
+
+            <div id="photo-caption" class="speech-bubble"></div>
+
+            <div class="share-actions">
+              <button id="photo-save-btn" class="big-btn btn-teal" type="button">
+                💾 שמור מקור מול תוצאה
+              </button>
+              <button id="photo-share-btn" class="big-btn btn-coral" type="button">
+                📤 שתף
+              </button>
+            </div>
+
+            <div class="secondary-actions">
+              <button id="photo-retry-btn" class="pill-btn" type="button">
+                🔁 נסה שוב עם אותה תמונה
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- VOICE PANEL -->
+        <div id="voice-panel" class="panel hidden">
+          <div class="lang-roulette-box">
+            <div class="lang-info">
+              <span class="lang-label">השפה שהוגרלה לך:</span>
+              <div id="lang-display" class="lang-display">
+                <span id="lang-flag">🇬🇧</span>
+                <strong id="lang-name">אנגלית</strong>
+              </div>
+            </div>
+            <button id="reroll-lang-btn" class="pill-btn pill-warn" type="button">
+              🎲 הגרל שפה אחרת
+            </button>
+          </div>
+
+          <div class="recorder-box">
+            <button id="record-btn" class="record-btn" type="button">
+              <span id="record-icon" class="record-icon" aria-hidden="true">🎙️</span>
+              <span id="record-label">לחץ להקלטת משפט</span>
+            </button>
+            <p id="record-timer" class="record-timer">עד 20 שניות — אמרו כל דבר שבא לכם!</p>
+          </div>
+
+          <div id="voice-loading" class="loading-box hidden">
+            <div class="magic-spinner" aria-hidden="true">🎧</div>
+            <p id="voice-loading-text" class="loading-text">מקשיבים ומתרגמים...</p>
+          </div>
+
+          <div id="voice-error" class="error-box hidden" role="alert"></div>
+
+          <div id="voice-result" class="result-area hidden">
+            <div class="audio-compare-grid">
+              <div class="audio-card">
+                <div class="audio-card-head">
+                  <span class="img-tag tag-orig">🎙️ מקור (אתה)</span>
+                </div>
+                <audio id="orig-audio" controls playsinline></audio>
+                <p id="orig-transcript" class="transcript"></p>
+              </div>
+
+              <div class="audio-card audio-card-result">
+                <div class="audio-card-head">
+                  <span id="res-lang-tag" class="img-tag tag-res">🌍 תוצאה</span>
+                </div>
+                <audio id="res-audio" controls playsinline></audio>
+                <p id="res-translated" class="transcript transcript-bold"></p>
+                <p id="res-translit" class="translit"></p>
+              </div>
+            </div>
+
+            <div class="share-actions">
+              <button id="voice-save-btn" class="big-btn btn-teal" type="button">
+                💾 שמור מקור מול תוצאה
+              </button>
+              <button id="voice-share-btn" class="big-btn btn-coral" type="button">
+                📤 שתף
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- API KEY DIALOG -->
+    <dialog id="api-dialog" class="modal">
+      <form id="api-form" method="dialog" class="modal-card">
+        <div class="modal-head">
+          <h3>🔑 מפתח Google Gemini API</h3>
+          <button id="close-dialog-btn" class="icon-close" type="button" aria-label="סגור">
+            ✕
+          </button>
+        </div>
+
+        <p class="modal-desc">
+          האפליקציה רצה ישירות בדפדפן שלך בלי שום שרת. הזינו מפתח Gemini אישי — הוא נשמר רק במכשיר שלך.
+        </p>
+
+        <label class="field-label" for="api-key-input">הדביקו כאן את המפתח:</label>
+        <div class="input-row">
+          <input
+            id="api-key-input"
+            type="password"
+            autocomplete="off"
+            spellcheck="false"
+            dir="ltr"
+            placeholder="AIzaSy..."
+          />
+          <button id="toggle-key-vis" class="pill-btn" type="button" aria-label="הצג או הסתר מפתח">
+            👁️
+          </button>
+        </div>
+
+        <p class="modal-tip">
+          אין לך מפתח עדיין?
+          <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">
+            הוציאו מפתח בחינם ב-Google AI Studio ↗
+          </a>
+        </p>
+
+        <div class="modal-actions">
+          <button type="submit" class="big-btn btn-primary">✅ שמור מפתח</button>
+          <button id="clear-key-btn" type="button" class="pill-btn">🗑️ מחק</button>
+        </div>
+      </form>
+    </dialog>
+
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
