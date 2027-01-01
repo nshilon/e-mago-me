@@ -209,6 +209,93 @@ export async function buildComparisonPoster({ originalUrl, resultUrl, title, emo
   return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
 }
 
+export async function buildFunnyFacesCollagePoster({ items, title = 'כל הפרצופים המצחיקים!', emoji = '🎭' }) {
+  const validItems = items.filter((item) => item?.imageDataUrl);
+  if (validItems.length === 0) {
+    throw new Error('אין תמונות זמינות ליצירת קולאז׳');
+  }
+
+  const loaded = await Promise.all(
+    validItems.map(async (item) => ({
+      ...item,
+      img: await loadImage(item.imageDataUrl),
+    }))
+  );
+
+  const cols = 3;
+  const rows = Math.ceil(loaded.length / cols);
+  const cellW = 350;
+  const cellH = 350;
+  const gap = 24;
+  const padX = 48;
+  const headerH = 144;
+  const footerH = 56;
+  const W = padX * 2 + cols * cellW + (cols - 1) * gap;
+  const H = headerH + rows * cellH + (rows - 1) * gap + footerH;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  ctx.direction = 'rtl';
+
+  ctx.fillStyle = '#FFF9EC';
+  ctx.fillRect(0, 0, W, H);
+
+  // Header pill
+  ctx.fillStyle = '#1E1B2E';
+  drawRoundedRect(ctx, 136, 34, W - 260, 80, 26);
+  ctx.fill();
+  ctx.fillStyle = '#D63384';
+  drawRoundedRect(ctx, 130, 28, W - 260, 80, 26);
+  ctx.fill();
+  ctx.lineWidth = 5;
+  ctx.strokeStyle = '#1E1B2E';
+  ctx.stroke();
+
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = '800 38px Rubik, Arial, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(`${emoji} ${title}`, W / 2, 70);
+
+  loaded.forEach((entry, idx) => {
+    const col = idx % cols;
+    const row = Math.floor(idx / cols);
+    // RTL visual order: first column on the right
+    const x = W - padX - cellW - col * (cellW + gap);
+    const y = headerH + row * (cellH + gap);
+
+    ctx.fillStyle = '#1E1B2E';
+    drawRoundedRect(ctx, x + 6, y + 6, cellW, cellH, 22);
+    ctx.fill();
+
+    drawCoverImage(ctx, entry.img, x, y, cellW, cellH, 22);
+
+    // Label pill at bottom of each cell
+    const label = `${entry.face.emoji} ${entry.face.name}`;
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
+    drawRoundedRect(ctx, x + 16, y + cellH - 54, cellW - 32, 40, 14);
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = '#1E1B2E';
+    ctx.stroke();
+
+    ctx.fillStyle = '#1E1B2E';
+    ctx.font = '800 21px Rubik, Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, x + cellW / 2, y + cellH - 33);
+  });
+
+  ctx.fillStyle = '#6C3CE9';
+  ctx.font = '800 20px Rubik, Arial, sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText('e-mago-me ✨', 54, H - 24);
+
+  return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+}
+
 export function encodeFloat32MonoToWav(samples, sampleRate = 24000) {
   const pcm = new Uint8Array(samples.length * 2);
   const view = new DataView(pcm.buffer);
