@@ -96,9 +96,14 @@
                 </div>
                 <p id="funny-face-desc" class="funny-face-desc"></p>
               </div>
-              <button id="reroll-face-btn" class="pill-btn pill-warn" type="button">
-                🎲 הגרל פרצוף
-              </button>
+              <div class="funny-face-actions">
+                <button id="reroll-face-btn" class="pill-btn pill-warn" type="button">
+                  🎲 הגרל פרצוף
+                </button>
+                <button id="generate-all-faces-btn" class="pill-btn pill-accent" type="button">
+                  🎭 צור את כל 9 הפרצופים
+                </button>
+              </div>
             </div>
             <div
               id="funny-face-grid"
@@ -152,6 +157,27 @@
             <div class="secondary-actions">
               <button id="photo-retry-btn" class="pill-btn" type="button">
                 🔁 נסה שוב עם אותה תמונה
+              </button>
+            </div>
+          </div>
+
+          <div id="all-faces-result" class="result-area hidden">
+            <div class="all-faces-status-row">
+              <p id="all-faces-status" class="all-faces-status">מייצר את כל 9 הפרצופים...</p>
+            </div>
+            <div id="all-faces-grid" class="all-faces-grid"></div>
+            <div id="all-faces-share-actions" class="share-actions hidden">
+              <button id="all-faces-save-btn" class="big-btn btn-teal" type="button">
+                💾 שמור קולאז׳ (9 פרצופים)
+              </button>
+              <button id="all-faces-share-btn" class="big-btn btn-coral" type="button">
+                📤 שתף קולאז׳
+              </button>
+              <button id="all-faces-gif-save-btn" class="big-btn btn-primary" type="button">
+                🎞️ שמור GIF מונפש
+              </button>
+              <button id="all-faces-gif-share-btn" class="big-btn btn-secondary" type="button">
+                📲 שתף GIF מונפש
               </button>
             </div>
           </div>

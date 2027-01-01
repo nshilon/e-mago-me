@@ -4,12 +4,15 @@ import {
   LANGUAGES,
   pickRandom,
   transformPhoto,
+  transformAllFunnyFaces,
   translateAndSpeakAudio,
 } from './gemini.js';
 import {
   blobToBase64,
   resizeImageToJpeg,
   buildComparisonPoster,
+  buildFunnyFacesCollagePoster,
+  buildFunnyFacesGif,
   stitchOriginalAndResultAudio,
   playRouletteTick,
   playWinFanfare,
@@ -32,6 +35,9 @@ const state = {
   activeMode: null,
   activeLang: null,
   activeFunnyFace: null,
+  batchAllFacesSelected: false,
+  allFacesResults: [],
+  isGeneratingBatch: false,
   isSpinning: false,
   // Photo session
   origPhotoDataUrl: null,
@@ -79,7 +85,16 @@ const els = {
   funnyFaceName: $('funny-face-name'),
   funnyFaceDesc: $('funny-face-desc'),
   rerollFaceBtn: $('reroll-face-btn'),
+  generateAllFacesBtn: $('generate-all-faces-btn'),
   funnyFaceGrid: $('funny-face-grid'),
+  allFacesResult: $('all-faces-result'),
+  allFacesStatus: $('all-faces-status'),
+  allFacesGrid: $('all-faces-grid'),
+  allFacesShareActions: $('all-faces-share-actions'),
+  allFacesSaveBtn: $('all-faces-save-btn'),
+  allFacesShareBtn: $('all-faces-share-btn'),
+  allFacesGifSaveBtn: $('all-faces-gif-save-btn'),
+  allFacesGifShareBtn: $('all-faces-gif-share-btn'),
   cameraInput: $('camera-input'),
   galleryInput: $('gallery-input'),
   photoLoading: $('photo-loading'),
@@ -223,11 +238,18 @@ function resetPhotoStage() {
   state.origPhotoBase64 = null;
   state.resPhotoDataUrl = null;
   state.resCaption = '';
+  state.batchAllFacesSelected = false;
+  state.allFacesResults = [];
+  state.isGeneratingBatch = false;
+  els.generateAllFacesBtn?.classList.remove('is-active');
   els.cameraInput.value = '';
   els.galleryInput.value = '';
   els.photoLoading.classList.add('hidden');
   els.photoError.classList.add('hidden');
   els.photoResult.classList.add('hidden');
+  els.allFacesResult.classList.add('hidden');
+  els.allFacesShareActions.classList.add('hidden');
+  els.allFacesGrid.innerHTML = '';
 }
 
 function resetVoiceStage() {
@@ -293,6 +315,8 @@ function renderFunnyFaceChips() {
       <span class="face-chip-name">${face.name}</span>
     `;
     btn.addEventListener('click', () => {
+      state.batchAllFacesSelected = false;
+      els.generateAllFacesBtn.classList.remove('is-active');
       selectFunnyFace(face, { reRunIfPhoto: Boolean(state.origPhotoBase64) });
     });
     els.funnyFaceGrid.appendChild(btn);
@@ -319,6 +343,8 @@ function selectFunnyFace(face, { reRunIfPhoto = false } = {}) {
 }
 
 async function spinFunnyFace() {
+  state.batchAllFacesSelected = false;
+  els.generateAllFacesBtn.classList.remove('is-active');
   const chosen = pickRandom(FUNNY_FACES, state.activeFunnyFace?.id);
   for (let i = 0; i < 7; i++) {
     const temp = FUNNY_FACES[i % FUNNY_FACES.length];
@@ -426,7 +452,11 @@ async function handlePhotoSelected(file) {
     const resized = await resizeImageToJpeg(file, 1024);
     state.origPhotoDataUrl = resized.dataUrl;
     state.origPhotoBase64 = resized.base64;
-    await runPhotoTransform();
+    if (state.activeMode?.id === 'funny-face' && state.batchAllFacesSelected) {
+      await runAllFunnyFaces();
+    } else {
+      await runPhotoTransform();
+    }
   } catch (err) {
     els.photoError.textContent = err.message || 'שגיאה בטעינת התמונה';
     els.photoError.classList.remove('hidden');
@@ -439,6 +469,7 @@ async function runPhotoTransform() {
 
   els.photoError.classList.add('hidden');
   els.photoResult.classList.add('hidden');
+  els.allFacesResult.classList.add('hidden');
   els.photoLoading.classList.remove('hidden');
   startLoadingTicker(els.photoLoadingText);
 
@@ -479,6 +510,97 @@ async function getPhotoComparisonBlob() {
     emoji: state.activeMode.emoji,
     caption: state.resCaption,
   });
+}
+
+function renderAllFacesSkeleton() {
+  els.allFacesGrid.innerHTML = '';
+  for (const face of FUNNY_FACES) {
+    const card = document.createElement('figure');
+    card.className = 'all-face-card';
+    card.dataset.faceId = face.id;
+    card.innerHTML = `
+      <div class="all-face-media">
+        <span class="all-face-loader" aria-hidden="true">🪄</span>
+      </div>
+      <figcaption class="all-face-footer">
+        <span>${face.emoji} ${face.name}</span>
+      </figcaption>
+    `;
+    els.allFacesGrid.appendChild(card);
+  }
+}
+
+function updateAllFaceCard(item) {
+  const card = els.allFacesGrid.querySelector(`[data-face-id="${item.face.id}"]`);
+  if (!card) return;
+  const media = card.querySelector('.all-face-media');
+  const footer = card.querySelector('.all-face-footer');
+
+  if (item.imageDataUrl) {
+    media.innerHTML = `<img src="${item.imageDataUrl}" alt="${item.face.name}" />`;
+    const saveBtn = document.createElement('button');
+    saveBtn.type = 'button';
+    saveBtn.className = 'all-face-save-one';
+    saveBtn.textContent = '💾';
+    saveBtn.title = `שמור ${item.face.name}`;
+    saveBtn.addEventListener('click', async () => {
+      const res = await fetch(item.imageDataUrl);
+      const blob = await res.blob();
+      downloadBlob(blob, `e-mago-me-${item.face.id}.png`);
+      showToast(`💾 נשמר: ${item.face.name}`);
+    });
+    footer.appendChild(saveBtn);
+  } else {
+    media.innerHTML = `<span class="all-face-err">⚠️ ${item.error || 'לא הצליח'}</span>`;
+  }
+}
+
+async function runAllFunnyFaces() {
+  if (state.isGeneratingBatch) return;
+  if (!state.origPhotoBase64) {
+    state.batchAllFacesSelected = true;
+    els.generateAllFacesBtn.classList.add('is-active');
+    showToast('📷 צלמו או בחרו תמונה וניצור את כל 9 הפרצופים!');
+    return;
+  }
+  if (!ensureApiKey(() => runAllFunnyFaces())) return;
+
+  state.isGeneratingBatch = true;
+  state.batchAllFacesSelected = true;
+  els.generateAllFacesBtn.classList.add('is-active');
+  els.generateAllFacesBtn.disabled = true;
+  els.photoError.classList.add('hidden');
+  els.photoLoading.classList.add('hidden');
+  els.photoResult.classList.add('hidden');
+  els.allFacesShareActions.classList.add('hidden');
+  els.allFacesResult.classList.remove('hidden');
+  els.allFacesStatus.textContent = `🎭 מייצר את כל 9 הפרצופים... (0/${FUNNY_FACES.length})`;
+  renderAllFacesSkeleton();
+
+  try {
+    const results = await transformAllFunnyFaces(state.apiKey, state.origPhotoBase64, {
+      onProgress: ({ item, completed, total }) => {
+        updateAllFaceCard(item);
+        els.allFacesStatus.textContent = `🎭 מייצר את כל 9 הפרצופים... (${completed}/${total})`;
+      },
+    });
+    state.allFacesResults = results;
+    const okCount = results.filter((r) => r?.imageDataUrl).length;
+    if (okCount === 0) {
+      throw new Error('לא הצלחנו ליצור אף פרצוף כרגע. נסו שוב בעוד רגע!');
+    }
+    els.allFacesStatus.textContent = `✨ מוכן! נוצרו ${okCount} מתוך ${FUNNY_FACES.length} פרצופים מצחיקים!`;
+    els.allFacesShareActions.classList.remove('hidden');
+    playWinFanfare();
+    burstConfetti();
+  } catch (err) {
+    els.allFacesResult.classList.add('hidden');
+    els.photoError.textContent = err.message || 'משהו השתבש ביצירת הפרצופים. נסו שוב!';
+    els.photoError.classList.remove('hidden');
+  } finally {
+    state.isGeneratingBatch = false;
+    els.generateAllFacesBtn.disabled = false;
+  }
 }
 
 // --- Voice Flow ---
@@ -681,6 +803,51 @@ function bindEvents() {
 
   // Photo inputs & actions
   els.rerollFaceBtn.addEventListener('click', () => spinFunnyFace());
+  els.generateAllFacesBtn.addEventListener('click', () => runAllFunnyFaces());
+  els.allFacesSaveBtn.addEventListener('click', async () => {
+    const blob = await buildFunnyFacesCollagePoster({ items: state.allFacesResults });
+    downloadBlob(blob, 'e-mago-me-all-funny-faces.png');
+    showToast('💾 קולאז׳ 9 הפרצופים נשמר למכשיר!');
+  });
+  els.allFacesShareBtn.addEventListener('click', async () => {
+    const blob = await buildFunnyFacesCollagePoster({ items: state.allFacesResults });
+    const outcome = await shareFileOrDownload({
+      blob,
+      filename: 'e-mago-me-all-funny-faces.png',
+      title: 'e-mago-me | כל הפרצופים המצחיקים!',
+      text: '🎭 הנה כל 9 הפרצופים המצחיקים שלי ב-e-mago-me!',
+    });
+    if (outcome === 'downloaded') {
+      showToast('💾 הקולאז׳ נשמר — אפשר לשתף מהגלריה!');
+    }
+  });
+  els.allFacesGifSaveBtn.addEventListener('click', async () => {
+    els.allFacesGifSaveBtn.disabled = true;
+    try {
+      const blob = await buildFunnyFacesGif({ items: state.allFacesResults });
+      downloadBlob(blob, 'e-mago-me-funny-faces.gif');
+      showToast('🎞️ ה-GIF המונפש נשמר למכשיר!');
+    } finally {
+      els.allFacesGifSaveBtn.disabled = false;
+    }
+  });
+  els.allFacesGifShareBtn.addEventListener('click', async () => {
+    els.allFacesGifShareBtn.disabled = true;
+    try {
+      const blob = await buildFunnyFacesGif({ items: state.allFacesResults });
+      const outcome = await shareFileOrDownload({
+        blob,
+        filename: 'e-mago-me-funny-faces.gif',
+        title: 'e-mago-me | GIF פרצופים מצחיקים!',
+        text: '🎞️ תראו את ה-GIF של כל הפרצופים המצחיקים שלי ב-e-mago-me!',
+      });
+      if (outcome === 'downloaded') {
+        showToast('🎞️ ה-GIF נשמר — אפשר לשתף מהגלריה!');
+      }
+    } finally {
+      els.allFacesGifShareBtn.disabled = false;
+    }
+  });
   els.cameraInput.addEventListener('change', (e) => handlePhotoSelected(e.target.files?.[0]));
   els.galleryInput.addEventListener('change', (e) => handlePhotoSelected(e.target.files?.[0]));
   els.photoRetryBtn.addEventListener('click', () => runPhotoTransform());

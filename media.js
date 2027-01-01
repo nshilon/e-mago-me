@@ -296,6 +296,217 @@ export async function buildFunnyFacesCollagePoster({ items, title = 'כל הפר
   return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
 }
 
+// --- Animated GIF89a Encoder (pure JS, zero dependencies) ---
+function buildGifPalette() {
+  // 6x6x6 RGB cube (216 colors) + 40-step grayscale ramp = 256 colors
+  const palette = new Uint8Array(256 * 3);
+  let idx = 0;
+  for (let r = 0; r < 6; r++) {
+    for (let g = 0; g < 6; g++) {
+      for (let b = 0; b < 6; b++) {
+        palette[idx++] = Math.round((r * 255) / 5);
+        palette[idx++] = Math.round((g * 255) / 5);
+        palette[idx++] = Math.round((b * 255) / 5);
+      }
+    }
+  }
+  for (let i = 0; i < 40; i++) {
+    const v = Math.round((i * 255) / 39);
+    palette[idx++] = v;
+    palette[idx++] = v;
+    palette[idx++] = v;
+  }
+  return palette;
+}
+
+const BAYER_2X2 = [
+  [-16, 16],
+  [24, -8],
+];
+
+function quantizeFrameRgba(rgba, width, height) {
+  const indices = new Uint8Array(width * height);
+  for (let y = 0; y < height; y++) {
+    const row = BAYER_2X2[y & 1];
+    for (let x = 0; x < width; x++) {
+      const p = (y * width + x) * 4;
+      const d = row[x & 1];
+      const r = Math.max(0, Math.min(255, rgba[p] + d));
+      const g = Math.max(0, Math.min(255, rgba[p + 1] + d));
+      const b = Math.max(0, Math.min(255, rgba[p + 2] + d));
+
+      const ri = Math.round((r * 5) / 255);
+      const gi = Math.round((g * 5) / 255);
+      const bi = Math.round((b * 5) / 255);
+      indices[y * width + x] = ri * 36 + gi * 6 + bi;
+    }
+  }
+  return indices;
+}
+
+function lzwCompressGif(indices, minCodeSize = 8) {
+  const clearCode = 1 << minCodeSize;
+  const eoiCode = clearCode + 1;
+  const out = [];
+  let curByte = 0;
+  let curBits = 0;
+
+  const writeBits = (code, bitLen) => {
+    curByte |= code << curBits;
+    curBits += bitLen;
+    while (curBits >= 8) {
+      out.push(curByte & 0xff);
+      curByte >>= 8;
+      curBits -= 8;
+    }
+  };
+
+  let codeSize = minCodeSize + 1;
+  let nextCode = eoiCode + 1;
+  let table = new Map();
+
+  const resetTable = () => {
+    table = new Map();
+    codeSize = minCodeSize + 1;
+    nextCode = eoiCode + 1;
+  };
+
+  writeBits(clearCode, codeSize);
+  let prefix = indices[0];
+
+  for (let i = 1; i < indices.length; i++) {
+    const k = indices[i];
+    const key = (prefix << 8) | k;
+    const existing = table.get(key);
+    if (existing !== undefined) {
+      prefix = existing;
+    } else {
+      writeBits(prefix, codeSize);
+      if (nextCode < 4096) {
+        table.set(key, nextCode++);
+        if (nextCode - 1 === 1 << codeSize && codeSize < 12) {
+          codeSize++;
+        }
+      } else {
+        writeBits(clearCode, codeSize);
+        resetTable();
+      }
+      prefix = k;
+    }
+  }
+
+  writeBits(prefix, codeSize);
+  writeBits(eoiCode, codeSize);
+  if (curBits > 0) out.push(curByte & 0xff);
+
+  // Pack into GIF sub-blocks (max 255 bytes each)
+  const blocks = [minCodeSize];
+  for (let i = 0; i < out.length; i += 255) {
+    const chunk = out.slice(i, i + 255);
+    blocks.push(chunk.length, ...chunk);
+  }
+  blocks.push(0x00);
+  return blocks;
+}
+
+export function encodeGifFromFrames(framesRgba, width, height, { delayCs = 75 } = {}) {
+  if (!framesRgba.length) throw new Error('אין פריימים ליצירת GIF');
+  const palette = buildGifPalette();
+  const bytes = [];
+  const pushStr = (s) => {
+    for (let i = 0; i < s.length; i++) bytes.push(s.charCodeAt(i));
+  };
+  const pushU16 = (v) => {
+    bytes.push(v & 0xff, (v >> 8) & 0xff);
+  };
+
+  // GIF89a Header + Logical Screen Descriptor
+  pushStr('GIF89a');
+  pushU16(width);
+  pushU16(height);
+  bytes.push(0xf7, 0x00, 0x00); // Global color table (256 colors)
+
+  // Global Color Table
+  for (let i = 0; i < palette.length; i++) bytes.push(palette[i]);
+
+  // NETSCAPE2.0 Infinite Loop Extension
+  bytes.push(0x21, 0xff, 0x0b);
+  pushStr('NETSCAPE2.0');
+  bytes.push(0x03, 0x01, 0x00, 0x00, 0x00);
+
+  for (const rgba of framesRgba) {
+    // Graphic Control Extension
+    bytes.push(0x21, 0xf9, 0x04, 0x04);
+    pushU16(delayCs);
+    bytes.push(0x00, 0x00);
+
+    // Image Descriptor
+    bytes.push(0x2c);
+    pushU16(0);
+    pushU16(0);
+    pushU16(width);
+    pushU16(height);
+    bytes.push(0x00);
+
+    const indexed = quantizeFrameRgba(rgba, width, height);
+    const lzw = lzwCompressGif(indexed, 8);
+    for (let i = 0; i < lzw.length; i++) bytes.push(lzw[i]);
+  }
+
+  bytes.push(0x3b); // Trailer
+  return new Uint8Array(bytes);
+}
+
+export async function buildFunnyFacesGif({ items, size = 480, delayCs = 75 } = {}) {
+  const validItems = items.filter((item) => item?.imageDataUrl);
+  if (validItems.length === 0) {
+    throw new Error('אין תמונות זמינות ליצירת GIF');
+  }
+
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  ctx.direction = 'rtl';
+
+  const framesRgba = [];
+  for (const entry of validItems) {
+    const img = await loadImage(entry.imageDataUrl);
+    ctx.fillStyle = '#FFF9EC';
+    ctx.fillRect(0, 0, size, size);
+    drawCoverImage(ctx, img, 0, 0, size, size, 0);
+
+    // Bottom label pill
+    const label = `${entry.face.emoji} ${entry.face.name}`;
+    const pillW = Math.min(size - 40, 320);
+    const pillX = (size - pillW) / 2;
+    const pillY = size - 68;
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
+    drawRoundedRect(ctx, pillX, pillY, pillW, 48, 22);
+    ctx.fill();
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = '#1E1B2E';
+    ctx.stroke();
+
+    ctx.fillStyle = '#1E1B2E';
+    ctx.font = '800 24px Rubik, Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, size / 2, pillY + 25);
+
+    // Top-left watermark
+    ctx.fillStyle = 'rgba(108, 60, 233, 0.88)';
+    ctx.font = '800 16px Rubik, Arial, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('e-mago-me ✨', 14, 24);
+
+    framesRgba.push(ctx.getImageData(0, 0, size, size).data);
+  }
+
+  const gifBytes = encodeGifFromFrames(framesRgba, size, size, { delayCs });
+  return new Blob([gifBytes], { type: 'image/gif' });
+}
+
 export function encodeFloat32MonoToWav(samples, sampleRate = 24000) {
   const pcm = new Uint8Array(samples.length * 2);
   const view = new DataView(pcm.buffer);

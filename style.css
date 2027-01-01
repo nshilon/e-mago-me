@@ -629,6 +629,106 @@ body {
   line-height: 1.15;
 }
 
+.funny-face-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pill-btn.is-active {
+  background: #D63384;
+  color: #FFFFFF;
+}
+
+.all-faces-status-row {
+  text-align: center;
+  margin-bottom: 12px;
+}
+
+.all-faces-status {
+  margin: 0;
+  font-weight: 800;
+  color: var(--purple);
+}
+
+.all-faces-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+@media (max-width: 520px) {
+  .all-faces-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.all-face-card {
+  position: relative;
+  margin: 0;
+  border: 2.5px solid var(--ink);
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--card);
+  box-shadow: 3px 3px 0 var(--ink);
+  display: flex;
+  flex-direction: column;
+}
+
+.all-face-media {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  background: #FFF0F7;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px;
+  text-align: center;
+}
+
+.all-face-media img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.all-face-loader {
+  font-size: 1.8rem;
+  animation: pulse 1.1s ease-in-out infinite;
+}
+
+.all-face-err {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #B00020;
+}
+
+.all-face-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 8px;
+  border-top: 2px solid var(--ink);
+  background: #FFFFFF;
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.all-face-save-one {
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: #FFF9EC;
+  padding: 2px 8px;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
 .recorder-box {
   text-align: center;
   padding: 14px 0 6px;
