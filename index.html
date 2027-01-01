@@ -86,6 +86,28 @@
 
         <!-- PHOTO PANEL -->
         <div id="photo-panel" class="panel hidden">
+          <div id="funny-face-picker" class="funny-face-picker hidden">
+            <div class="funny-face-header">
+              <div>
+                <span class="lang-label">הפרצוף שנבחר:</span>
+                <div class="funny-face-selected">
+                  <span id="funny-face-emoji" aria-hidden="true">🤪</span>
+                  <strong id="funny-face-name">עפעפיים ולשון</strong>
+                </div>
+                <p id="funny-face-desc" class="funny-face-desc"></p>
+              </div>
+              <button id="reroll-face-btn" class="pill-btn pill-warn" type="button">
+                🎲 הגרל פרצוף
+              </button>
+            </div>
+            <div
+              id="funny-face-grid"
+              class="funny-face-grid"
+              role="radiogroup"
+              aria-label="בחירת פרצוף מצחיק"
+            ></div>
+          </div>
+
           <div class="capture-actions">
             <label class="big-btn btn-primary" for="camera-input">
               📷 צלם מהמצלמה

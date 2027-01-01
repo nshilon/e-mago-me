@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import {
   MODES,
+  FUNNY_FACES,
   LANGUAGES,
+  MODEL_CANDIDATES,
   pickRandom,
   parseSampleRate,
   pcmToWav,
@@ -12,10 +14,21 @@ import {
 } from './gemini.js';
 import { encodeFloat32MonoToWav, stitchFloatSamples } from './media.js';
 
-// 1. Spec coverage: 4 photo modes + 1 voice mode, 5 exact languages
-assert.equal(MODES.length, 5);
-assert.equal(MODES.filter((m) => m.type === 'photo').length, 4);
+// 1. Spec coverage: 6 photo modes (including funny-face & baby) + 1 voice mode, 9 funny faces, 5 languages
+assert.equal(MODES.length, 7);
+assert.equal(MODES.filter((m) => m.type === 'photo').length, 6);
 assert.equal(MODES.filter((m) => m.type === 'voice').length, 1);
+assert.ok(MODES.some((m) => m.id === 'funny-face'));
+assert.ok(MODES.some((m) => m.id === 'baby'));
+assert.equal(FUNNY_FACES.length, 9);
+assert.equal(MODEL_CANDIDATES.image[0], 'gemini-nano-banana-3');
+assert.equal(MODEL_CANDIDATES.text[0], 'gemini-helium');
+assert.equal(MODEL_CANDIDATES.tts[0], 'gemini-3.8-flash-tts');
+for (const list of Object.values(MODEL_CANDIDATES)) {
+  for (const model of list) {
+    assert.ok(!/^gemini-(1\.5|2\.0|2\.5)-/.test(model), `Deprecated model found: ${model}`);
+  }
+}
 assert.deepEqual(
   LANGUAGES.map((l) => l.name),
   ['אנגלית', 'ספרדית', 'עיראקית', 'רוסית', 'מרוקאית']
@@ -74,27 +87,41 @@ assert.deepEqual(extractJson('```json\n{"a": 1}\n```'), { a: 1 });
   assert.equal(calls, 1);
 }
 
-// 7. transformPhoto extracts image + Hebrew caption
+// 7. transformPhoto extracts image + Hebrew caption, and injects funnyFaceId detail
 {
-  const fakeFetch = async () => ({
-    ok: true,
-    status: 200,
-    json: async () => ({
-      candidates: [
-        {
-          content: {
-            parts: [
-              { text: 'אתה בול פנדה חמודה!' },
-              { inlineData: { mimeType: 'image/png', data: 'iVBORw0KGgo=' } },
-            ],
+  let capturedBody = null;
+  const fakeFetch = async (_url, init) => {
+    capturedBody = JSON.parse(init.body);
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({
+        candidates: [
+          {
+            content: {
+              parts: [
+                { text: 'אתה בול פנדה חמודה!' },
+                { inlineData: { mimeType: 'image/png', data: 'iVBORw0KGgo=' } },
+              ],
+            },
           },
-        },
-      ],
-    }),
-  });
+        ],
+      }),
+    };
+  };
   const res = await transformPhoto('k', 'animal', 'abc', fakeFetch);
   assert.equal(res.imageDataUrl, 'data:image/png;base64,iVBORw0KGgo=');
   assert.equal(res.caption, 'אתה בול פנדה חמודה!');
+
+  const funnyRes = await transformPhoto('k', 'funny-face', 'abc', fakeFetch, { funnyFaceId: 'piggy-nose' });
+  assert.equal(funnyRes.imageDataUrl, 'data:image/png;base64,iVBORw0KGgo=');
+  const sentPrompt = capturedBody.contents[0].parts[0].text;
+  assert.ok(sentPrompt.includes('piggy nose'));
+  assert.ok(!sentPrompt.includes('{{FACE_DETAIL}}'));
+
+  const babyRes = await transformPhoto('k', 'baby', 'abc', fakeFetch);
+  assert.equal(babyRes.imageDataUrl, 'data:image/png;base64,iVBORw0KGgo=');
+  assert.ok(capturedBody.contents[0].parts[0].text.includes('baby / toddler'));
 }
 
 // 8. translateAndSpeakAudio chains text + TTS into WAV blob

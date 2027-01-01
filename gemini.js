@@ -48,6 +48,30 @@ export const MODES = [
       'Playfully reimagine the exact person in this photo as the opposite gender, keeping their recognizable facial features, expression, lighting, and fun vibe intact in a flattering, realistic, lighthearted portrait. Also write ONE short, funny, friendly Hebrew sentence (max 18 words) introducing their alternate-universe twin.',
   },
   {
+    id: 'funny-face',
+    type: 'photo',
+    emoji: '🤪',
+    title: 'פרצוף מצחיק!',
+    shortTitle: 'פרצוף מצחיק',
+    subtitle: 'בחרו פרצוף שטותי מהקלפים או הגרילו אחד!',
+    color: '#D63384',
+    defaultCaption: 'הפרצוף הכי מצחיק בעיר!',
+    prompt:
+      'Edit this photo so this exact person is making a hilarious, exaggerated funny face: {{FACE_DETAIL}}. Keep their exact identity, face, hair, skin tone, clothing, and lighting completely recognizable and photorealistic, as if they really posed for this silly snapshot. Also write ONE short, funny, warm Hebrew sentence (max 18 words) reacting to this silly face.',
+  },
+  {
+    id: 'baby',
+    type: 'photo',
+    emoji: '👶',
+    title: 'איך נראית כתינוק?',
+    shortTitle: 'תינוק מתוק',
+    subtitle: 'חזרה מתוקה בזמן לגיל ינקות וילדות רכה!',
+    color: '#0097A7',
+    defaultCaption: 'איזה תינוק מתוק היית!',
+    prompt:
+      'Transform the exact person in this photo into an adorable, realistic baby / toddler (around 1 to 2 years old) — with chubby rosy cheeks, big bright innocent eyes, soft baby hair matching their natural hair color, and cute cozy baby/toddler clothing, while keeping their unmistakable facial features, eye color, and joyful vibe clearly recognizable. Also write ONE short, affectionate, funny Hebrew sentence (max 18 words) about how cute they were as a baby.',
+  },
+  {
     id: 'voice',
     type: 'voice',
     emoji: '🗣️',
@@ -55,6 +79,81 @@ export const MODES = [
     shortTitle: 'שפה אחרת',
     subtitle: 'הקלט משפט ונשמע אותך בשפה מוגרלת!',
     color: '#0984E3',
+  },
+];
+
+export const FUNNY_FACES = [
+  {
+    id: 'shocked',
+    emoji: '😮',
+    name: 'המופתע',
+    description: 'עיניים פעורות ופה עגול גדול בצורת O',
+    promptDetail:
+      'wide-open round shocked eyes, raised eyebrows, and a wide-open oval "O" mouth in comical surprise',
+  },
+  {
+    id: 'wide-grin',
+    emoji: '😁',
+    name: 'חיוך מתוח',
+    description: 'עיניים עצומות ומתיחת הפה עם האצבעות',
+    promptDetail:
+      'eyes squeezed tightly shut in a silly grin while using both hands and fingers to pull the corners of their mouth wide apart, showing a huge goofy toothy smile',
+  },
+  {
+    id: 'wink-tongue',
+    emoji: '😜',
+    name: 'קריצה ולשון',
+    description: 'קריצה בעין אחת, לשון לצד ואצבע באוזן',
+    promptDetail:
+      'playfully winking one eye shut, smiling with their tongue sticking out slightly to the side, and raising one finger to tug or point playfully at their ear',
+  },
+  {
+    id: 'piggy-nose',
+    emoji: '🐽',
+    name: 'אף חזירון',
+    description: 'דחיפת קצה האף למעלה עם האצבע',
+    promptDetail:
+      'playfully pushing the tip of their nose upward with one index finger to make a silly upturned piggy nose while grinning cheerfully',
+  },
+  {
+    id: 'finger-glasses',
+    emoji: '🤓',
+    name: 'משקפי אצבעות',
+    description: 'עיגולי משקפיים סביב העיניים עם הידיים',
+    promptDetail:
+      'holding both hands up to their face, forming OK-sign circles with their thumbs and index fingers around both eyes like goofy pretend glasses while smiling',
+  },
+  {
+    id: 'ear-pull',
+    emoji: '🙉',
+    name: 'משיכת אוזניים',
+    description: 'משיכת שתי האוזניים החוצה ופה פעור',
+    promptDetail:
+      'grabbing and pulling both of their own ears outward with both hands while opening their mouth wide in a funny shouting goofy face',
+  },
+  {
+    id: 'tiny-pout',
+    emoji: '😗',
+    name: 'פרצוף נשיקה',
+    description: 'עיניים פקוחות ושפתיים מכווצות לעיגול קטן',
+    promptDetail:
+      'wide innocent eyes with lips tightly pursed into a tiny round whistle or kiss "o" shape in the center of their face',
+  },
+  {
+    id: 'grumpy-teeth',
+    emoji: '😤',
+    name: 'כועס מצחיק',
+    description: 'גבות מכווצות בזעם ושיניים חשוקות',
+    promptDetail:
+      'comically exaggerated grumpy face with deeply furrowed angry eyebrows, wide glaring eyes, and tightly clenched bared teeth',
+  },
+  {
+    id: 'eyelid-tongue',
+    emoji: '🤪',
+    name: 'עפעפיים ולשון',
+    description: 'משיכת העפעפיים למטה והוצאת לשון גדולה',
+    promptDetail:
+      'using both index fingers to gently pull down their lower eyelids while sticking their tongue all the way out in a classic silly teasing face',
   },
 ];
 
@@ -100,20 +199,21 @@ export const LANGUAGES = [
 // ponytail: static candidate lists instead of querying /models on startup; update if Google retires a generation.
 export const MODEL_CANDIDATES = {
   image: [
+    'gemini-nano-banana-3',
     'gemini-nano-banana-2.1',
+    'gemini-3.1-flash-lite-image',
+    'gemini-3-pro-image',
     'gemini-3.1-flash-image-preview',
-    'gemini-3.1-flash-image',
-    'gemini-2.5-flash-image',
   ],
   text: [
+    'gemini-helium',
+    'gemini-4-neon',
     'gemini-3.5-flash-lite',
-    'gemini-2.5-flash',
-    'gemini-2.0-flash',
+    'gemini-3.1-flash-lite',
   ],
   tts: [
     'gemini-3.8-flash-tts',
     'gemini-3.8-flash-lite-tts',
-    'gemini-2.5-flash-preview-tts',
   ],
 };
 
@@ -200,7 +300,9 @@ function isModelUnavailableError(status, message = '') {
     lower.includes('is not supported') ||
     lower.includes('does not support') ||
     lower.includes('deprecated') ||
-    lower.includes('unknown model')
+    lower.includes('unknown model') ||
+    lower.includes('paid tier') ||
+    lower.includes('billing')
   );
 }
 
@@ -267,9 +369,16 @@ function getInlineData(part) {
   };
 }
 
-export async function transformPhoto(apiKey, modeId, base64Jpeg, fetchImpl = fetch) {
+export async function transformPhoto(apiKey, modeId, base64Jpeg, fetchImpl = fetch, options = {}) {
   const mode = MODES.find((m) => m.id === modeId);
   if (!mode || mode.type !== 'photo') throw new Error('מצב צילום לא מוכר');
+
+  let prompt = mode.prompt;
+  if (mode.id === 'funny-face') {
+    const face =
+      FUNNY_FACES.find((f) => f.id === options?.funnyFaceId) || pickRandom(FUNNY_FACES);
+    prompt = prompt.replace('{{FACE_DETAIL}}', face.promptDetail);
+  }
 
   const { data } = await callGeminiWithFallback(
     apiKey,
@@ -278,7 +387,7 @@ export async function transformPhoto(apiKey, modeId, base64Jpeg, fetchImpl = fet
       contents: [
         {
           parts: [
-            { text: mode.prompt },
+            { text: prompt },
             { inline_data: { mime_type: 'image/jpeg', data: base64Jpeg } },
           ],
         },

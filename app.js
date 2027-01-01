@@ -1,5 +1,6 @@
 import {
   MODES,
+  FUNNY_FACES,
   LANGUAGES,
   pickRandom,
   transformPhoto,
@@ -30,6 +31,7 @@ const state = {
   apiKey: localStorage.getItem(STORAGE_KEY) || '',
   activeMode: null,
   activeLang: null,
+  activeFunnyFace: null,
   isSpinning: false,
   // Photo session
   origPhotoDataUrl: null,
@@ -72,6 +74,12 @@ const els = {
   stageSubtitle: $('stage-subtitle'),
   // Photo
   photoPanel: $('photo-panel'),
+  funnyFacePicker: $('funny-face-picker'),
+  funnyFaceEmoji: $('funny-face-emoji'),
+  funnyFaceName: $('funny-face-name'),
+  funnyFaceDesc: $('funny-face-desc'),
+  rerollFaceBtn: $('reroll-face-btn'),
+  funnyFaceGrid: $('funny-face-grid'),
   cameraInput: $('camera-input'),
   galleryInput: $('gallery-input'),
   photoLoading: $('photo-loading'),
@@ -193,6 +201,13 @@ function openMode(mode) {
     els.voicePanel.classList.add('hidden');
     els.photoPanel.classList.remove('hidden');
     resetPhotoStage();
+    if (mode.id === 'funny-face') {
+      els.funnyFacePicker.classList.remove('hidden');
+      renderFunnyFaceChips();
+      selectFunnyFace(pickRandom(FUNNY_FACES, state.activeFunnyFace?.id));
+    } else {
+      els.funnyFacePicker.classList.add('hidden');
+    }
   } else {
     els.photoPanel.classList.add('hidden');
     els.voicePanel.classList.remove('hidden');
@@ -262,6 +277,57 @@ async function spinModeRoulette() {
   state.isSpinning = false;
   els.rollBtn.disabled = false;
   openMode(winner);
+}
+
+function renderFunnyFaceChips() {
+  if (els.funnyFaceGrid.childElementCount > 0) return;
+  for (const face of FUNNY_FACES) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'face-chip';
+    btn.dataset.faceId = face.id;
+    btn.setAttribute('role', 'radio');
+    btn.setAttribute('aria-checked', 'false');
+    btn.innerHTML = `
+      <span class="face-chip-emoji" aria-hidden="true">${face.emoji}</span>
+      <span class="face-chip-name">${face.name}</span>
+    `;
+    btn.addEventListener('click', () => {
+      selectFunnyFace(face, { reRunIfPhoto: Boolean(state.origPhotoBase64) });
+    });
+    els.funnyFaceGrid.appendChild(btn);
+  }
+}
+
+function selectFunnyFace(face, { reRunIfPhoto = false } = {}) {
+  if (!face) return;
+  state.activeFunnyFace = face;
+  els.funnyFaceEmoji.textContent = face.emoji;
+  els.funnyFaceName.textContent = face.name;
+  els.funnyFaceDesc.textContent = face.description;
+
+  const chips = els.funnyFaceGrid.querySelectorAll('.face-chip');
+  for (const chip of chips) {
+    const selected = chip.dataset.faceId === face.id;
+    chip.classList.toggle('is-selected', selected);
+    chip.setAttribute('aria-checked', selected ? 'true' : 'false');
+  }
+
+  if (reRunIfPhoto && state.origPhotoBase64) {
+    runPhotoTransform();
+  }
+}
+
+async function spinFunnyFace() {
+  const chosen = pickRandom(FUNNY_FACES, state.activeFunnyFace?.id);
+  for (let i = 0; i < 7; i++) {
+    const temp = FUNNY_FACES[i % FUNNY_FACES.length];
+    selectFunnyFace(temp);
+    playRouletteTick(i);
+    await new Promise((r) => setTimeout(r, 50 + i * 12));
+  }
+  selectFunnyFace(chosen, { reRunIfPhoto: Boolean(state.origPhotoBase64) });
+  playWinFanfare();
 }
 
 async function spinLanguage() {
@@ -380,7 +446,9 @@ async function runPhotoTransform() {
     const { imageDataUrl, caption } = await transformPhoto(
       state.apiKey,
       state.activeMode.id,
-      state.origPhotoBase64
+      state.origPhotoBase64,
+      fetch,
+      { funnyFaceId: state.activeFunnyFace?.id }
     );
 
     state.resPhotoDataUrl = imageDataUrl;
@@ -612,6 +680,7 @@ function bindEvents() {
   });
 
   // Photo inputs & actions
+  els.rerollFaceBtn.addEventListener('click', () => spinFunnyFace());
   els.cameraInput.addEventListener('change', (e) => handlePhotoSelected(e.target.files?.[0]));
   els.galleryInput.addEventListener('change', (e) => handlePhotoSelected(e.target.files?.[0]));
   els.photoRetryBtn.addEventListener('click', () => runPhotoTransform());

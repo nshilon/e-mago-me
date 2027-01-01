@@ -1,4 +1,4 @@
-const CACHE_NAME = 'emagome-v1';
+const CACHE_NAME = 'emagome-v2';
 const ASSETS = [
   './',
   './index.html',
