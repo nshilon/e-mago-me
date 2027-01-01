@@ -427,6 +427,51 @@ export async function transformPhoto(apiKey, modeId, base64Jpeg, fetchImpl = fet
   };
 }
 
+export async function transformAllFunnyFaces(
+  apiKey,
+  base64Jpeg,
+  { fetchImpl = fetch, onProgress = null, concurrency = 3 } = {}
+) {
+  const results = new Array(FUNNY_FACES.length);
+  let nextIndex = 0;
+  let completed = 0;
+  let fatalAuthError = null;
+
+  async function worker() {
+    while (nextIndex < FUNNY_FACES.length && !fatalAuthError) {
+      const idx = nextIndex++;
+      const face = FUNNY_FACES[idx];
+      try {
+        const res = await transformPhoto(apiKey, 'funny-face', base64Jpeg, fetchImpl, {
+          funnyFaceId: face.id,
+        });
+        results[idx] = { face, ...res, error: null };
+      } catch (err) {
+        const msg = err?.message || 'שגיאה ביצירת הפרצוף';
+        if (msg.includes('מפתח ה-API') || msg.includes('אין הרשאה')) {
+          fatalAuthError = err;
+          return;
+        }
+        results[idx] = { face, imageDataUrl: null, caption: '', error: msg };
+      }
+      completed += 1;
+      onProgress?.({
+        index: idx,
+        face,
+        item: results[idx],
+        completed,
+        total: FUNNY_FACES.length,
+      });
+    }
+  }
+
+  const workerCount = Math.min(Math.max(1, concurrency), FUNNY_FACES.length);
+  await Promise.all(Array.from({ length: workerCount }, () => worker()));
+
+  if (fatalAuthError) throw fatalAuthError;
+  return results;
+}
+
 export async function translateAndSpeakAudio(
   apiKey,
   audioBase64,
